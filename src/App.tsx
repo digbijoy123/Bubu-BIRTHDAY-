@@ -6,6 +6,15 @@ import Island3D from './components/Island3D';
 
 type Scene = 'invite' | 'heart' | 'world' | 'garden' | 'album' | 'arcade' | 'gifts' | 'letter';
 
+const photoModules = import.meta.glob('./assets/photos/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', {
+  eager: true,
+  import: 'default'
+}) as Record<string, string>;
+
+const albumPhotos = Object.keys(photoModules)
+  .sort()
+  .map((path) => photoModules[path]);
+
 const notes = [
   'I love the way you smile without realising it.',
   'Your little habits are some of my favourite things.',
@@ -269,7 +278,8 @@ function Album({ back }: { back: () => void }) {
   const [page, setPage] = useState(0);
   const [zoom, setZoom] = useState<number | null>(null);
   const [touchX, setTouchX] = useState<number | null>(null);
-  const maxPage = Math.ceil(birthdayConfig.photoCount / 4) - 1;
+  const totalPhotos = albumPhotos.length || birthdayConfig.photoCount;
+  const maxPage = Math.max(0, Math.ceil(totalPhotos / 4) - 1);
 
   const changePage = (direction: number) => setPage((p) => Math.max(0, Math.min(maxPage, p + direction)));
   const swipeStart = (e: React.TouchEvent) => setTouchX(e.changedTouches[0].clientX);
@@ -282,7 +292,7 @@ function Album({ back }: { back: () => void }) {
 
   return (
     <Room back={back} eyebrow="PAGES FROM OUR LITTLE STORY" title="The memory room">
-      <p className="intro">Ten little frames, waiting for the moments you want to keep.</p>
+      <p className="intro">Little frames, holding the moments we want to keep.</p>
       <div className="album" onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
         <small>OUR LITTLE ALBUM · VOL. 01</small>
         <AnimatePresence mode="wait">
@@ -295,35 +305,25 @@ function Album({ back }: { back: () => void }) {
             transition={{ duration: 0.28, ease: 'easeOut' }}
           >
             {Array.from({ length: 4 }, (_, j) => {
-              const n = page * 4 + j + 1;
-              return n <= birthdayConfig.photoCount ? (
+              const idx = page * 4 + j;
+              if (idx >= totalPhotos) return null;
+              const src = albumPhotos[idx];
+              return (
                 <motion.button
                   className="polaroid"
-                  key={n}
-                  onClick={() => setZoom(n)}
+                  key={idx}
+                  onClick={() => setZoom(idx)}
                   whileTap={{ scale: 0.97 }}
-                  aria-label={'Open photo ' + n}
+                  aria-label={'Open photo ' + (idx + 1)}
                 >
                   <span className="photo-window">
-                    <img
-                      src={'/photos/' + n + '.jpg'}
-                      alt=""
-                      loading="lazy"
-                      onError={(e) => {
-                        const img = e.currentTarget;
-                        if (img.src.endsWith('.jpg')) {
-                          img.src = '/photos/' + n + '.webp';
-                        } else {
-                          img.style.display = 'none';
-                        }
-                      }}
-                    />
+                    {src && <img src={src} alt="" loading="lazy" />}
                     <i className="photo-placeholder">
                       <Camera />
                     </i>
                   </span>
                 </motion.button>
-              ) : null;
+              );
             })}
           </motion.div>
         </AnimatePresence>
@@ -339,7 +339,6 @@ function Album({ back }: { back: () => void }) {
           </button>
         </div>
       </div>
-      <p className="hand">Add images to public/photos/1.jpg through 10.jpg</p>
       {zoom !== null && (
         <div className="modal" onClick={() => setZoom(null)}>
           <button className="modal-close" onClick={() => setZoom(null)} aria-label="Close photo">
@@ -349,37 +348,25 @@ function Album({ back }: { back: () => void }) {
             className="modal-prev"
             onClick={(e) => {
               e.stopPropagation();
-              setZoom((n) => (n === 1 ? birthdayConfig.photoCount : (n || 1) - 1));
+              setZoom((n) => (n === 0 ? totalPhotos - 1 : (n || 0) - 1));
             }}
             aria-label="Previous photo"
           >
             ‹
           </button>
-          <img
-            src={'/photos/' + zoom + '.jpg'}
-            alt=""
-            onClick={(e) => e.stopPropagation()}
-            onError={(e) => {
-              const img = e.currentTarget;
-              if (img.src.endsWith('.jpg')) {
-                img.src = '/photos/' + zoom + '.webp';
-              } else {
-                img.style.display = 'none';
-              }
-            }}
-          />
+          {albumPhotos[zoom] && <img src={albumPhotos[zoom]} alt="" onClick={(e) => e.stopPropagation()} />}
           <button
             className="modal-next"
             onClick={(e) => {
               e.stopPropagation();
-              setZoom((n) => (n === birthdayConfig.photoCount ? 1 : (n || 1) + 1));
+              setZoom((n) => (n === totalPhotos - 1 ? 0 : (n || 0) + 1));
             }}
             aria-label="Next photo"
           >
             ›
           </button>
           <p>
-            PHOTO {zoom} / {birthdayConfig.photoCount}
+            PHOTO {zoom + 1} / {totalPhotos}
           </p>
         </div>
       )}
@@ -891,4 +878,3 @@ export default function App() {
     </main>
   );
 }
- 
