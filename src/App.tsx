@@ -30,11 +30,22 @@ const notes = [
   'You are somebody’s favourite part of the day. Mine.'
 ];
 
+const softEase = [0.22, 1, 0.36, 1] as const;
+
 const sceneMotion = {
-  initial: { opacity: 0, y: 18, filter: 'blur(4px)' },
-  animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
-  exit: { opacity: 0, y: -12, filter: 'blur(3px)' },
-  transition: { duration: 0.34, ease: 'easeOut' as const }
+  initial: { opacity: 0, y: 16, filter: 'blur(4px)' },
+  animate: {
+    opacity: 1,
+    y: 0,
+    filter: 'blur(0px)',
+    transition: { duration: 0.72, ease: softEase }
+  },
+  exit: {
+    opacity: 0,
+    y: -12,
+    filter: 'blur(3px)',
+    transition: { duration: 0.48, ease: softEase }
+  }
 };
 
 function useClock() {
@@ -93,7 +104,7 @@ function Envelope({ open }: { open: () => void }) {
         alignItems: 'center',
         gap: '1rem',
         marginTop: opened ? '1.75rem' : '0',
-        transition: 'margin-top 0.4s ease'
+        transition: 'margin-top 0.75s cubic-bezier(0.22, 1, 0.36, 1)'
       }}
     >
       <motion.button
@@ -106,8 +117,9 @@ function Envelope({ open }: { open: () => void }) {
             open();
           }
         }}
-        initial={{ y: 25, opacity: 0 }}
+        initial={{ y: 24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.85, ease: softEase }}
       >
         <div className="envelope" style={{ overflow: 'visible' }}>
           <div
@@ -117,7 +129,8 @@ function Envelope({ open }: { open: () => void }) {
                 ? {
                     zIndex: 5,
                     transform: 'translateY(-58px)',
-                    transition: 'transform 0.5s ease 0.25s, z-index 0s 0.25s',
+                    transition:
+                      'transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.35s, z-index 0s 0.35s, box-shadow 0.85s ease 0.35s',
                     boxShadow: '0 10px 25px rgba(70, 40, 45, 0.14)'
                   }
                 : undefined
@@ -127,7 +140,17 @@ function Envelope({ open }: { open: () => void }) {
             <br />
             <i>there’s a little world inside…</i>
           </div>
-          <div className="flap" style={opened ? { zIndex: 1 } : undefined} />
+          <div
+            className="flap"
+            style={
+              opened
+                ? {
+                    zIndex: 1,
+                    transition: 'transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), z-index 0s 0.35s'
+                  }
+                : undefined
+            }
+          />
           <div className="seal">♡</div>
           <div className="ribbon" />
           <div className="bow" aria-hidden="true">
@@ -143,9 +166,9 @@ function Envelope({ open }: { open: () => void }) {
 
       {opened && (
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.45, duration: 0.35 }}
+          transition={{ delay: 0.75, duration: 0.65, ease: softEase }}
         >
           <Btn onClick={open}>
             Step inside your world <ArrowRight size={16} />
@@ -181,7 +204,11 @@ function HeartScene({ done }: { done: () => void }) {
         <span className="heart-spark spark-b">✧</span>
       </div>
       {split ? (
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.55, duration: 0.75, ease: softEase }}
+        >
           <p className="eyebrow">THIS LITTLE WORLD IS FOR</p>
           <h1 className="shreya">BUBU ♡</h1>
           <p>A tiny universe, made with lots of love.</p>
@@ -247,8 +274,8 @@ function Garden({ back }: { back: () => void }) {
               setSel(i);
               setOpened((a) => (a.includes(i) ? a : [...a, i]));
             }}
-            whileTap={{ scale: 0.92, rotate: i % 2 ? 3 : -3 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 18 }}
+            whileTap={{ scale: 0.94, rotate: i % 2 ? 2.5 : -2.5 }}
+            transition={{ type: 'spring', stiffness: 220, damping: 22 }}
           >
             <span aria-hidden="true">{blooms[i]}</span>
             <small>{opened.includes(i) ? 'BLOOMED' : 'PICK ME'}</small>
@@ -261,10 +288,10 @@ function Garden({ back }: { back: () => void }) {
           <motion.div
             className="note garden-note"
             key={sel}
-            initial={{ opacity: 0, y: 14, rotate: -1.5, scale: 0.97 }}
+            initial={{ opacity: 0, y: 14, rotate: -1, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ duration: 0.24 }}
+            transition={{ duration: 0.45, ease: softEase }}
             aria-live="polite"
           >
             <button onClick={() => setSel(null)} aria-label="Close flower note">
@@ -287,7 +314,12 @@ function Garden({ back }: { back: () => void }) {
         )}
       </AnimatePresence>
       {opened.length === notes.length && (
-        <motion.h3 className="hand garden-finale" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+        <motion.h3
+          className="hand garden-finale"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, ease: softEase }}
+        >
           You made every little flower bloom. Just like you make my world a little more beautiful. ♡
         </motion.h3>
       )}
@@ -320,10 +352,10 @@ function Album({ back }: { back: () => void }) {
           <motion.div
             className="polaroids"
             key={page}
-            initial={{ opacity: 0, x: page === 0 ? 10 : 24, rotateY: page === 0 ? 0 : 5 }}
+            initial={{ opacity: 0, x: page === 0 ? 10 : 22, rotateY: page === 0 ? 0 : 4 }}
             animate={{ opacity: 1, x: 0, rotateY: 0 }}
-            exit={{ opacity: 0, x: -18, rotateY: -4 }}
-            transition={{ duration: 0.28, ease: 'easeOut' }}
+            exit={{ opacity: 0, x: -16, rotateY: -3 }}
+            transition={{ duration: 0.55, ease: softEase }}
           >
             {Array.from({ length: 4 }, (_, j) => {
               const idx = page * 4 + j;
@@ -335,6 +367,7 @@ function Album({ back }: { back: () => void }) {
                   key={idx}
                   onClick={() => setZoom(idx)}
                   whileTap={{ scale: 0.97 }}
+                  transition={{ duration: 0.3, ease: softEase }}
                   aria-label={'Open photo ' + (idx + 1)}
                 >
                   <span className="photo-window">
@@ -678,7 +711,12 @@ function Gifts({ back, birthday, now }: { back: () => void; birthday: boolean; n
         })}
       </div>
       {lockedHint && !birthday && (
-        <motion.div className="note locked-note" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+        <motion.div
+          className="note locked-note"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: softEase }}
+        >
           <small>NOT QUITE YET ♡</small>
           <p>The golden ribbon has one rule: it opens at midnight on December 21, India time.</p>
           <button className="paper-btn" onClick={() => setLockedHint(false)}>
@@ -692,6 +730,7 @@ function Gifts({ back, birthday, now }: { back: () => void; birthday: boolean; n
           key={active}
           initial={{ opacity: 0, y: 12, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.45, ease: softEase }}
         >
           <button onClick={() => setActive(null)} aria-label="Close gift note">
             <X size={15} />
@@ -731,13 +770,18 @@ function Letter({ back, birthday, now }: { back: () => void; birthday: boolean; 
         {open ? 'Fold the letter' : 'Open your letter'}
       </Btn>
       {open && (
-        <div className="letter">
+        <motion.div
+          className="letter"
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65, ease: softEase }}
+        >
           <p>
             {birthday
               ? 'Happy birthday, my favourite person. ♡\n\nI hope today gives you a hundred reasons to smile. You are loved, appreciated and thought about in a thousand tiny ways.\n\nWith all my love.'
               : 'Happy almost birthday, my favourite person. ♡\n\nI wish I could wrap all the little moments that make you happy and put them inside this box.\n\nI hope this little world reminds you that you are loved, appreciated and thought about in a thousand tiny ways.\n\nDon’t open the biggest surprise just yet. I still have something special planned.\n\nWith all my love.'}
           </p>
-        </div>
+        </motion.div>
       )}
       {!birthday && <Countdown now={now} />}
     </section>
@@ -880,6 +924,7 @@ export default function App() {
           aria-labelledby="birthday-title"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
+          transition={{ duration: 0.75, ease: softEase }}
         >
           <div aria-hidden="true">✦　✧　♡　✳　✦</div>
           <small>THE WAIT IS OVER</small>
