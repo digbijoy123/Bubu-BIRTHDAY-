@@ -29,7 +29,7 @@ function Water(){
 }
 function Path({points}:{points:THREE.Vector3[]}) {
  const curve=new THREE.CatmullRomCurve3(points);
- return <mesh position={[0,.235,0]}><tubeGeometry args={[curve,.01, .045,6,false]}/><meshStandardMaterial color="#e9d5b9" roughness={1}/></mesh>;
+ return <mesh position={[0,.235,0]}><tubeGeometry args={[curve,32,.045,6,false]}/><meshStandardMaterial color="#e9d5b9" roughness={1}/></mesh>;
 }
 type Destination = 'garden' | 'album' | 'arcade' | 'gifts';
 function IslandModel({ onNavigate }: { onNavigate: (destination: Destination) => void }) {
