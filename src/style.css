@@ -41,3 +41,19 @@
 
 .games button{position:relative;text-align:center;transition:transform .22s,box-shadow .22s}.games button:hover,.games button:focus-visible{transform:translateY(-5px) rotate(-1deg);box-shadow:6px 8px #e5d0c5}.games button small{max-width:180px;line-height:1.5;color:#9b8078;letter-spacing:0}.games button span{font-size:8px;letter-spacing:.16em;color:#b07883;margin-top:3px}
 .catch-stats{display:flex;justify-content:space-between;max-width:430px;margin:15px auto 8px;color:#a16f7b;font-size:12px;letter-spacing:.08em}.catch{height:220px;max-width:430px;margin:0 auto;position:relative;border:1px dashed #d5b3b1;border-radius:4px;background:radial-gradient(circle at 20% 20%,#fff8ef,#f7e2e2 72%,#efdbdf);overflow:hidden}.catch button{position:absolute;border:0;background:none;color:#cf8194;font-size:29px;line-height:1;padding:8px;animation:heart-bob 1.8s ease-in-out infinite;filter:drop-shadow(1px 3px 2px #a75b6c35);cursor:pointer}.catch button:active{transform:scale(1.45)}@keyframes heart-bob{50%{translate:0 -9px;rotate:8deg}}.catch.is-over{display:grid;place-items:center}.catch-result{display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px}.catch-result strong{font:30px 'Cormorant Garamond';color:#986976}.catch-result span{font:italic 17px 'Cormorant Garamond'}.catch-result button,.gift-reveal button,.quiz-feedback button{border:1px solid #c99e9d;background:#fff8ed;color:#956c70;padding:10px 15px;min-height:42px;cursor:pointer}.gift-picks button{transition:transform .2s}.gift-picks button:hover,.gift-picks button.chosen{transform:translateY(-8px) rotate(-7deg)}.gift-reveal,.quiz-feedback{max-width:430px;margin:18px auto;padding:18px;background:#fff8ed;border:1px solid #e3c9bd;box-shadow:4px 5px #ead8ce}.gift-reveal small,.quiz-progress{font-size:9px;letter-spacing:.16em;color:#a77d76}.gift-reveal p,.quiz-feedback p{font:italic 22px 'Caveat';color:#895f66}.quiz-progress{display:flex;justify-content:space-between;margin:18px 0 8px}.quiz-track{height:5px;background:#efded8;max-width:430px;margin:0 auto 18px}.quiz-track i{height:100%;display:block;background:#c67e8e;transition:width .3s}.quiz-question{font:26px 'Cormorant Garamond';color:#805e5b}.answer{display:block;width:min(430px,100%);margin:8px auto;padding:12px 14px!important;background:#fff8ed!important;border:1px solid #dfc7b8!important;color:#805e5b;min-height:46px}.answer:hover{background:#f8e7e5!important}
+
+/* Album page-turn and full-screen photo viewer */
+.album{touch-action:pan-y;perspective:900px}
+.polaroids{transform-style:preserve-3d;min-height:0}
+.polaroid{width:100%;min-width:0}
+.photo-window img{transition:transform .45s ease}
+.polaroid:hover .photo-window img{transform:scale(1.045)}
+.pager{align-items:center;gap:8px}
+.pager span{font-size:8px;color:#a4867c;letter-spacing:.08em}
+.modal{grid-template-columns:44px minmax(0,1fr) 44px;grid-template-rows:minmax(0,1fr) auto;align-items:center;justify-items:center;gap:10px;padding:60px 14px 30px}
+.modal img{grid-column:2;grid-row:1;max-width:min(76vw,760px);max-height:72vh}
+.modal p{grid-column:1/-1;grid-row:2;margin:0;font:12px 'DM Sans';letter-spacing:.18em}
+.modal-prev,.modal-next{position:static!important;grid-row:1;align-self:center;font-size:36px!important;color:#fff!important;cursor:pointer}
+.modal-prev{grid-column:1}.modal-next{grid-column:3}
+.modal-close{position:absolute!important;right:16px!important;top:12px!important}
+@media(max-width:650px){.pager span{font-size:7px}.modal{gap:3px;padding-inline:7px}.modal img{max-width:74vw;max-height:68vh}.modal-prev,.modal-next{font-size:28px!important}}
