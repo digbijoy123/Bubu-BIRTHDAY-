@@ -87,7 +87,14 @@ function Envelope({ open }: { open: () => void }) {
   return (
     <div
       className="envelope-stage"
-      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: '1rem',
+        marginTop: opened ? '1.75rem' : '0',
+        transition: 'margin-top 0.4s ease'
+      }}
     >
       <motion.button
         type="button"
@@ -102,13 +109,25 @@ function Envelope({ open }: { open: () => void }) {
         initial={{ y: 25, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
       >
-        <div className="envelope">
-          <div className="letter-peek">
+        <div className="envelope" style={{ overflow: 'visible' }}>
+          <div
+            className="letter-peek"
+            style={
+              opened
+                ? {
+                    zIndex: 5,
+                    transform: 'translateY(-58px)',
+                    transition: 'transform 0.5s ease 0.25s, z-index 0s 0.25s',
+                    boxShadow: '0 10px 25px rgba(70, 40, 45, 0.14)'
+                  }
+                : undefined
+            }
+          >
             Dear Bubu,
             <br />
             <i>there’s a little world inside…</i>
           </div>
-          <div className="flap" />
+          <div className="flap" style={opened ? { zIndex: 1 } : undefined} />
           <div className="seal">♡</div>
           <div className="ribbon" />
           <div className="bow" aria-hidden="true">
