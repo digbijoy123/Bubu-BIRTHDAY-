@@ -10,7 +10,7 @@ function HeartScene({done}:{done:()=>void}){const[split,setSplit]=useState(false
 function Room({back,eyebrow,title,children}:{back:()=>void;eyebrow:string;title:string;children:React.ReactNode}){return <section className="room"><button className="back" onClick={back}><ArrowLeft size={15}/> Back to the island</button><small className="eyebrow">{eyebrow}</small><h2>{title}</h2>{children}</section>}
 function Garden({back}:{back:()=>void}){
  const[opened,setOpened]=useState<number[]>(()=>{try{const saved=JSON.parse(localStorage.getItem('shreya-bloomed-flowers')||'[]');return Array.isArray(saved)?saved.filter((n):n is number=>Number.isInteger(n)&&n>=0&&n<notes.length):[]}catch{return[]}});
- useEffect(()=>{localStorage.setItem('shreya-bloomed-flowers',JSON.stringify(opened))},[opened]);
+ useEffect(()=>{try{localStorage.setItem('shreya-bloomed-flowers',JSON.stringify(opened))}catch{/* Keep the garden usable when browser storage is unavailable. */}},[opened]);
  const[sel,setSel]=useState<number|null>(null);
  const blooms=['🌷','🌸','🌼','🌺','🪻','🌻','🌹','💐','🏵️','🌷'];
  return <Room back={back} eyebrow="A GARDEN FULL OF LITTLE THOUGHTS" title="Things I adore about you">
