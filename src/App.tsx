@@ -169,25 +169,7 @@ function Room({
 }
 
 function Garden({ back }: { back: () => void }) {
-  const [opened, setOpened] = useState<number[]>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('shreya-bloomed-flowers') || '[]');
-      return Array.isArray(saved)
-        ? saved.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < notes.length)
-        : [];
-    } catch {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('shreya-bloomed-flowers', JSON.stringify(opened));
-    } catch {
-      /* Keep the garden usable when browser storage is unavailable. */
-    }
-  }, [opened]);
-
+  const [opened, setOpened] = useState<number[]>([]);
   const [sel, setSel] = useState<number | null>(null);
   const blooms = ['🌷', '🌸', '🌼', '🌺', '🪻', '🌻', '🌹', '💐', '🏵️', '🌷'];
 
@@ -728,30 +710,35 @@ function Letter({ back, birthday, now }: { back: () => void; birthday: boolean; 
   );
 }
 
-function getInitialScene(): Scene {
-  const hash = location.hash.replace('#', '') as Scene;
-  const valid: Scene[] = ['invite', 'heart', 'world', 'garden', 'album', 'arcade', 'gifts', 'letter'];
-  if (valid.includes(hash)) return hash;
-  return localStorage.getItem('shreya-invited') ? 'world' : 'invite';
-}
-
 export default function App() {
   const { now, birthday } = useClock();
-  const [s, setS] = useState<Scene>(getInitialScene);
+  const [s, setS] = useState<Scene>('invite');
   const [visited, setVisited] = useState<string[]>([]);
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if (birthday && !localStorage.getItem('shreya-birthday-seen')) {
+    try {
+      localStorage.removeItem('shreya-invited');
+      localStorage.removeItem('shreya-bloomed-flowers');
+      localStorage.removeItem('shreya-birthday-seen');
+    } catch {
+      /* Ignore storage restrictions */
+    }
+    if (window.location.hash) {
+      window.history.replaceState({ scene: 'invite' }, '', window.location.pathname + window.location.search);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (birthday) {
       setShow(true);
-      localStorage.setItem('shreya-birthday-seen', 'yes');
     }
   }, [birthday]);
 
   const go = (v: Scene) => {
     setS(v);
     setVisited((a) => (a.includes(v) ? a : [...a, v]));
-    history.pushState({ scene: v }, '', '#' + v);
+    window.history.pushState({ scene: v }, '', '#' + v);
     window.scrollTo({
       top: 0,
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
@@ -760,15 +747,15 @@ export default function App() {
 
   useEffect(() => {
     const pop = () => {
-      const h = location.hash.slice(1) as Scene;
+      const h = window.location.hash.slice(1) as Scene;
       const valid: Scene[] = ['invite', 'heart', 'world', 'garden', 'album', 'arcade', 'gifts', 'letter'];
-      setS(valid.includes(h) ? h : localStorage.getItem('shreya-invited') ? 'world' : 'invite');
+      setS(valid.includes(h) ? h : 'invite');
     };
-    addEventListener('popstate', pop);
-    addEventListener('hashchange', pop);
+    window.addEventListener('popstate', pop);
+    window.addEventListener('hashchange', pop);
     return () => {
-      removeEventListener('popstate', pop);
-      removeEventListener('hashchange', pop);
+      window.removeEventListener('popstate', pop);
+      window.removeEventListener('hashchange', pop);
     };
   }, []);
 
@@ -777,7 +764,7 @@ export default function App() {
       <div className="grain" />
       <header>
         <span>♡　A LITTLE WORLD</span>
-        <small>MADE WITH LOVE · DEC ’26</small>
+        <small>MADE WITH LOVE</small>
         <span>✧</span>
       </header>
       <AnimatePresence mode="wait">
@@ -789,12 +776,7 @@ export default function App() {
               <br />a little world <em>for you.</em>
             </h1>
             <p className="intro">A universe of little things, made with lots of love.</p>
-            <Envelope
-              open={() => {
-                localStorage.setItem('shreya-invited', 'yes');
-                go('heart');
-              }}
-            />
+            <Envelope open={() => go('heart')} />
             <p className="stamp">A LITTLE SURPRISE FOR SHREYA　✳　OPEN WHENEVER YOU’RE READY</p>
           </motion.section>
         ) : s === 'heart' ? (
