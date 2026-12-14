@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Camera, Gift, Flower2, LockKeyhole, Mail, X } from 'lucide-react';
@@ -6,12 +7,13 @@ import Island3D from './components/Island3D';
 
 type Scene = 'invite' | 'heart' | 'world' | 'garden' | 'album' | 'arcade' | 'gifts' | 'letter';
 
-const photoModules = import.meta.glob('./assets/photos/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', {
+const photoModules = import.meta.glob('./assets/photos/*', {
   eager: true,
   import: 'default'
 }) as Record<string, string>;
 
 const albumPhotos = Object.keys(photoModules)
+  .filter((path) => !path.endsWith('.txt') && !path.endsWith('.gitkeep'))
   .sort()
   .map((path) => photoModules[path]);
 
@@ -878,3 +880,4 @@ export default function App() {
     </main>
   );
 }
+ 
