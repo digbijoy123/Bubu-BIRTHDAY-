@@ -71,37 +71,58 @@ function Btn({ children, onClick }: { children: React.ReactNode; onClick: () => 
 }
 
 function Envelope({ open }: { open: () => void }) {
-  const [opening, setOpening] = useState(false);
+  const [opened, setOpened] = useState(false);
+
   return (
-    <motion.button
-      className={'envelope-wrap ' + (opening ? 'opening' : '')}
-      onClick={() => {
-        if (opening) return;
-        setOpening(true);
-        window.setTimeout(open, 1150);
-      }}
-      initial={{ y: 25, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
+    <div
+      className="envelope-stage"
+      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}
     >
-      <div className="envelope">
-        <div className="letter-peek">
-          Dear Shreya,
-          <br />
-          <i>there’s a little world inside…</i>
+      <motion.button
+        type="button"
+        className={'envelope-wrap ' + (opened ? 'opening' : '')}
+        onClick={() => {
+          if (!opened) {
+            setOpened(true);
+          } else {
+            open();
+          }
+        }}
+        initial={{ y: 25, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+      >
+        <div className="envelope">
+          <div className="letter-peek">
+            Dear Bubu,
+            <br />
+            <i>there’s a little world inside…</i>
+          </div>
+          <div className="flap" />
+          <div className="seal">♡</div>
+          <div className="ribbon" />
+          <div className="bow" aria-hidden="true">
+            <i />
+            <i />
+            <b />
+          </div>
+          <span className="envelope-sparkle sparkle-one">✦</span>
+          <span className="envelope-sparkle sparkle-two">✧</span>
         </div>
-        <div className="flap" />
-        <div className="seal">♡</div>
-        <div className="ribbon" />
-        <div className="bow" aria-hidden="true">
-          <i />
-          <i />
-          <b />
-        </div>
-        <span className="envelope-sparkle sparkle-one">✦</span>
-        <span className="envelope-sparkle sparkle-two">✧</span>
-      </div>
-      <small>{opening ? 'A LITTLE MAGIC IS UNFOLDING…' : 'TAP TO OPEN YOUR LETTER'}</small>
-    </motion.button>
+        <small>{opened ? 'TAP AGAIN TO STEP INSIDE ♡' : 'TAP TO OPEN YOUR LETTER'}</small>
+      </motion.button>
+
+      {opened && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.45, duration: 0.35 }}
+        >
+          <Btn onClick={open}>
+            Step inside your world <ArrowRight size={16} />
+          </Btn>
+        </motion.div>
+      )}
+    </div>
   );
 }
 
@@ -132,7 +153,7 @@ function HeartScene({ done }: { done: () => void }) {
       {split ? (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
           <p className="eyebrow">THIS LITTLE WORLD IS FOR</p>
-          <h1 className="shreya">SHREYA ♡</h1>
+          <h1 className="shreya">BUBU ♡</h1>
           <p>A tiny universe, made with lots of love.</p>
           <Btn onClick={done}>
             Enter your little world <ArrowRight size={16} />
@@ -389,7 +410,7 @@ const quizQuestions = [
     q: 'What is the most important thing in this universe?',
     a: ['The island', 'The presents', 'The person it was made for'],
     correct: 2,
-    why: 'Exactly. This whole universe is yours, Shreya. ♡'
+    why: 'Exactly. This whole universe is yours, Bubu. ♡'
   }
 ];
 
@@ -610,7 +631,7 @@ function Gifts({ back, birthday, now }: { back: () => void; birthday: boolean; n
     'You are a rare kind of lovely. Never forget that. ♡',
     'Some moments are small when they happen, but precious when remembered.',
     'If I could put one thing in your pocket, it would be a reminder that you are loved.',
-    'HAPPY BIRTHDAY, SHREYA! ♡ May today be full of beautiful surprises.'
+    'HAPPY BIRTHDAY, BUBU! ♡ May today be full of beautiful surprises.'
   ];
   const gifts = ['Tiny pink box', 'Lavender box', 'Heart box', 'Golden ribbon box'];
 
@@ -658,7 +679,12 @@ function Gifts({ back, birthday, now }: { back: () => void; birthday: boolean; n
         </motion.div>
       )}
       {active !== null && (
-        <motion.div className="note gift-note" key={active} initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
+        <motion.div
+          className="note gift-note"
+          key={active}
+          initial={{ opacity: 0, y: 12, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+        >
           <button onClick={() => setActive(null)} aria-label="Close gift note">
             <X size={15} />
           </button>
@@ -686,7 +712,7 @@ function Letter({ back, birthday, now }: { back: () => void; birthday: boolean; 
       </button>
       <div className="gift-art">♡</div>
       <small className="eyebrow">{birthday ? 'THE DAY IS FINALLY HERE' : 'A LITTLE NOTE BEFORE THE BIG DAY'}</small>
-      <h2>{birthday ? 'Happy birthday, Shreya!' : 'A little letter for you'}</h2>
+      <h2>{birthday ? 'Happy birthday, Bubu!' : 'A little letter for you'}</h2>
       <p className="intro">
         {birthday
           ? 'Today, the world gets another reason to smile. And I get another reason to feel lucky.'
@@ -777,7 +803,7 @@ export default function App() {
             </h1>
             <p className="intro">A universe of little things, made with lots of love.</p>
             <Envelope open={() => go('heart')} />
-            <p className="stamp">A LITTLE SURPRISE FOR SHREYA　✳　OPEN WHENEVER YOU’RE READY</p>
+            <p className="stamp">A LITTLE SURPRISE FOR BUBU　✳　OPEN WHENEVER YOU’RE READY</p>
           </motion.section>
         ) : s === 'heart' ? (
           <motion.section className="hero" key="heart" {...sceneMotion}>
@@ -837,7 +863,7 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
-      <footer>MADE WITH A LITTLE EXTRA LOVE　✿　FOR SHREYA, ALWAYS</footer>
+      <footer>MADE WITH A LITTLE EXTRA LOVE　✿　FOR BUBU, ALWAYS</footer>
       {show && (
         <motion.div
           className="birthday"
@@ -852,7 +878,7 @@ export default function App() {
           <h1 id="birthday-title">
             HAPPY BIRTHDAY,
             <br />
-            <em>SHREYA!</em> 💗
+            <em>BUBU!</em> 💗
           </h1>
           <p>
             Today, the world gets another reason to smile.
