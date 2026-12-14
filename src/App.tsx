@@ -10,12 +10,13 @@ function HeartScene({done}:{done:()=>void}){const[split,setSplit]=useState(false
 function Room({back,eyebrow,title,children}:{back:()=>void;eyebrow:string;title:string;children:React.ReactNode}){return <section className="room"><button className="back" onClick={back}><ArrowLeft size={15}/> Back to the island</button><small className="eyebrow">{eyebrow}</small><h2>{title}</h2>{children}</section>}
 function Garden({back}:{back:()=>void}){
  const[opened,setOpened]=useState<number[]>(()=>{try{const saved=JSON.parse(localStorage.getItem('shreya-bloomed-flowers')||'[]');return Array.isArray(saved)?saved.filter((n):n is number=>Number.isInteger(n)&&n>=0&&n<notes.length):[]}catch{return[]}});
+ useEffect(()=>{localStorage.setItem('shreya-bloomed-flowers',JSON.stringify(opened))},[opened]);
  const[sel,setSel]=useState<number|null>(null);
  const blooms=['🌷','🌸','🌼','🌺','🪻','🌻','🌹','💐','🏵️','🌷'];
  return <Room back={back} eyebrow="A GARDEN FULL OF LITTLE THOUGHTS" title="Things I adore about you">
   <p className="intro">Pick a flower. There’s a little note hiding inside each one.</p>
   <div className="garden-progress" aria-live="polite"><span>{opened.length} OF {notes.length} FLOWERS BLOOMED</span><div><i style={{width:(opened.length/notes.length*100)+'%'}}/></div></div>
-  <div className="flowers">{notes.map((x,i)=><motion.button className={'flower-card '+(opened.includes(i)?'bloomed':'')} key={i} type="button" aria-pressed={sel===i} aria-label={`Open flower ${i+1}`} onClick={()=>{setSel(i);setOpened(a=>{const next=a.includes(i)?a:[...a,i];localStorage.setItem('shreya-bloomed-flowers',JSON.stringify(next));return next})}} whileTap={{scale:.92,rotate:i%2?3:-3}} transition={{type:'spring',stiffness:360,damping:18}}>
+  <div className="flowers">{notes.map((x,i)=><motion.button className={'flower-card '+(opened.includes(i)?'bloomed':'')} key={i} type="button" aria-pressed={sel===i} aria-label={`Open flower ${i+1}`} onClick={()=>{setSel(i);setOpened(a=>a.includes(i)?a:[...a,i])}} whileTap={{scale:.92,rotate:i%2?3:-3}} transition={{type:'spring',stiffness:360,damping:18}}>
    <span aria-hidden="true">{blooms[i]}</span><small>{opened.includes(i)?'BLOOMED':'PICK ME'}</small><i aria-hidden="true"/>
   </motion.button>)}</div>
   <AnimatePresence mode="wait">{sel!==null&&<motion.div className="note garden-note" key={sel} initial={{opacity:0,y:14,rotate:-1.5,scale:.97}} animate={{opacity:1,y:0,rotate:0,scale:1}} exit={{opacity:0,y:-8,scale:.98}} transition={{duration:.24}} aria-live="polite">
