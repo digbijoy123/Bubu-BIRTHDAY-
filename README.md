@@ -1,8 +1,25 @@
 # A Little World Made Just For Shreya ♡
-React + TypeScript + Vite scrapbook experience.
-Run: npm install && npm run dev
-Build: npm run build
-Birthday configuration is centralised in src/birthday.ts. Target: 21 December 2026, 00:00 Asia/Kolkata.
-Add images at public/photos/1.webp through 10.webp. Captions are disabled.
-Initial implementation note: island is a lightweight CSS/2D scene (no WebGL), audio is not yet implemented, games are lightweight tap interactions, and gift copy is client-side and not confidential. Truly private surprise content requires server-side access control.
-Test on real Android devices and run the production build before release. No deployment performed.
+
+A handcrafted vintage-paper scrapbook interface with a genuine interactive 3D miniature island.
+
+## Run locally
+```bash
+npm install
+npm run dev
+npm run typecheck
+npm run build
+```
+
+## Birthday configuration
+Centralised in `src/birthday.ts`: 21 December 2026, 00:00, Asia/Kolkata.
+
+## Photos
+Place up to ten images at `public/photos/1.webp` through `public/photos/10.webp`. The album uses object-fit: cover and does not add captions.
+
+## Current development notes
+- The interface uses layered paper tones, paper grain, ruled stationery, washi-tape details, paper shadows and handwritten typography.
+- The universe island uses React Three Fiber / Three.js with miniature houses, trees, flowers, floating details and touch orbit controls.
+- The island includes a Canvas fallback when WebGL is unavailable; test on target Android devices.
+- The envelope now has a staged opening animation.
+- Audio, production-grade playable arcade mechanics, secure birthday-only secret delivery and full progress persistence remain outstanding.
+- This update has not been deployed. Run typecheck/build and verify on physical Android before release.
