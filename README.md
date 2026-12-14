@@ -21,5 +21,7 @@ Place up to ten images at `public/photos/1.webp` through `public/photos/10.webp`
 - The universe island uses React Three Fiber / Three.js with miniature houses, trees, flowers, floating details and touch orbit controls.
 - The island includes a Canvas fallback when WebGL is unavailable; test on target Android devices.
 - The envelope now has a staged opening animation.
-- Audio, production-grade playable arcade mechanics, secure birthday-only secret delivery and full progress persistence remain outstanding.
+- The arcade includes three playable mini-games. Flower-bloom progress is saved in the visitor's browser; other scene/game progress is session-based.
+- The fourth gift is gated by the configured birthday time in the client. This is an experience gate, not secure content protection: never place a truly confidential surprise or private data in frontend code.
+- Sound effects and a physical Android performance pass remain outstanding.
 - This update has not been deployed. Run typecheck/build and verify on physical Android before release.
