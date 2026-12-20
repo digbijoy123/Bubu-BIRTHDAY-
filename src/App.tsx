@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Heart, Sparkles } from 'lucide-react';
 import LovePortrait from './components/LovePortrait';
-import shreyaPortrait from './assets/photos/shreya-portrait.jpg';
+import shreyaPortrait from './assets/photos/IMG-20261219-WA0047.jpg';
 
 export default function App(){
  const [open,setOpen]=useState(false);
