@@ -1,20 +1,20 @@
 import { useState } from 'react';
-import { ArrowUpRight, Heart, ImagePlus } from 'lucide-react';
+import { ArrowRight, Heart, Sparkles } from 'lucide-react';
 import LovePortrait from './components/LovePortrait';
+import shreyaPortrait from './assets/photos/shreya-portrait.jpg';
 
 export default function App(){
  const [open,setOpen]=useState(false);
  return <main className="new-app">
-  <header className="new-top"><span>♥</span> A LITTLE UNIVERSE FOR BUBU <small>MADE WITH EVERY BIT OF MY HEART</small></header>
   {!open ? <section className="new-intro">
-   <div className="new-kicker">✦ A SMALL SURPRISE FOR YOU ✦</div>
+   <div className="new-kicker"><Sparkles size={13}/> A LITTLE SURPRISE FOR YOU <Sparkles size={13}/></div>
    <div className="new-heart">♥</div>
-   <h1>Some feelings are<br/><em>too big for words.</em></h1>
-   <p>So I borrowed a few thousand of them from around the world.<br/>And somehow, they all say the same thing.</p>
-   <div className="new-divider">FOR MY BUBU <Heart size={13} fill="currentColor"/> ONLY YOU</div>
-   <button className="new-cta" onClick={()=>setOpen(true)}>Discover your surprise <ArrowUpRight size={16}/></button>
-   <small className="new-hint">A portrait made from thousands of little love notes.</small>
-  </section> : <LovePortrait back={()=>setOpen(false)}/>}
-  <footer className="new-footer">MADE WITH LOVE, NOT A TEMPLATE <span>♡</span> JUST FOR BUBU</footer>
+   <h1>7,200 ways to say<br/><em>I love you.</em></h1>
+   <p>In different languages, in a thousand little ways…<br/>but every single one means <i>you</i>.</p>
+   <div className="new-note"><Heart size={14} fill="currentColor"/> A tiny universe of love, made just for Bubu.</div>
+   <button className="new-cta" onClick={()=>setOpen(true)}>See your little love portrait <ArrowRight size={16}/></button>
+   <small className="new-hint">A photograph, made from 7,200 little love notes.</small>
+  </section> : <LovePortrait defaultPhoto={shreyaPortrait} back={()=>setOpen(false)}/>}
+  <footer className="new-footer">MADE WITH EVERY BIT OF MY HEART <span>♡</span> JUST FOR BUBU</footer>
  </main>
 }

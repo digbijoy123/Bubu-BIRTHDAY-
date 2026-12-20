@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { ArrowLeft, Download, Heart, Music2, Pause, Upload, ZoomIn, ZoomOut } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Heart } from 'lucide-react';
 import './LovePortrait.css';
 
 type Phrase = { language: string; text: string };
@@ -58,60 +58,47 @@ function startAmbientMusic():{stop:()=>void}|null {
   return{stop:()=>{window.clearInterval(timer);master.gain.setTargetAtTime(0,ctx.currentTime,.12);window.setTimeout(()=>void ctx.close(),500)}};
 }
 
-export default function LovePortrait({defaultPhoto,back}:{defaultPhoto?:string;back:()=>void}) {
-  const canvasRef=useRef<HTMLCanvasElement>(null),imageRef=useRef<HTMLImageElement|null>(null);
-  const particles=useMemo(makeParticles,[]);
-  const [photo,setPhoto]=useState(defaultPhoto||''),[ready,setReady]=useState(false);
-  const [zoom,setZoom]=useState(1),[selected,setSelected]=useState<Phrase>(phrases[0]),[musicOn,setMusicOn]=useState(false);
-  const musicRef=useRef<{stop:()=>void}|null>(null);
-  useEffect(()=>{if(defaultPhoto&&!photo)setPhoto(defaultPhoto)},[defaultPhoto,photo]);
-  useEffect(()=>{if(!photo){imageRef.current=null;setReady(false);return}const img=new Image();img.onload=()=>{imageRef.current=img;setReady(true)};img.onerror=()=>setReady(false);img.src=photo},[photo]);
-  useEffect(()=>{
-    const canvas=canvasRef.current;if(!canvas||!ready||!imageRef.current)return;
-    const ctx=canvas.getContext('2d');if(!ctx)return;
-    let frame=0,raf=0;const img=imageRef.current;
-    const sample=document.createElement('canvas');sample.width=120;sample.height=120;
-    const sctx=sample.getContext('2d',{willReadFrequently:true});if(!sctx)return;
-    sctx.fillStyle='#000';sctx.fillRect(0,0,120,120);const sampleScale=Math.min(120/img.width,120/img.height),sampleW=img.width*sampleScale,sampleH=img.height*sampleScale;sctx.drawImage(img,(120-sampleW)/2,(120-sampleH)/2,sampleW,sampleH);
-    const pixels=sctx.getImageData(0,0,120,120).data;
-    const render=()=>{
-      const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
-      const width=Math.max(1,rect.width),height=Math.max(1,rect.height);
-      if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr)}
-      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#08070b';ctx.fillRect(0,0,width,height);
-      const side=Math.min(width,height)*.88,ox=(width-side)/2,oy=(height-side)/2;
-      const scale=Math.min(side/img.width,side/img.height),iw=img.width*scale,ih=img.height*scale,ix=ox+(side-iw)/2,iy=oy+(side-ih)/2;
-      const amount=Math.min(1,frame/60);
-      particles.forEach(p=>{
-        const px=Math.min(119,Math.max(0,Math.floor(p.x*120))),py=Math.min(119,Math.max(0,Math.floor(p.y*120))),n=(py*120+px)*4;
-        const lum=(pixels[n]*.2126+pixels[n+1]*.7152+pixels[n+2]*.0722)/255;
-        const tx=ix+p.x*iw,ty=iy+p.y*ih,x=p.sx*(1-amount)*side+tx,y=p.sy*(1-amount)*side+ty;
-        ctx.globalAlpha=.28+lum*.72;ctx.fillStyle=lum>.72?'#fff1e9':lum>.4?'#f1a0b2':p.tone>.55?'#d84b69':'#a72e4d';
-        ctx.font=String(p.size)+'px "DM Sans", sans-serif';ctx.fillText(p.phrase.text,x,y);
-      });
-      ctx.globalAlpha=1;frame++;if(frame<60)raf=requestAnimationFrame(render);
-    };
-    render();return()=>cancelAnimationFrame(raf);
-  },[ready,particles]);
-  useEffect(()=>()=>{musicRef.current?.stop()},[]);
-  const upload=(file?:File)=>{if(file)setPhoto(URL.createObjectURL(file))};
-  const inspectPhrase=(event:MouseEvent<HTMLCanvasElement>)=>{const rect=event.currentTarget.getBoundingClientRect(),side=Math.min(rect.width,rect.height)*.88,ox=(rect.width-side)/2,oy=(rect.height-side)/2;const x=Math.max(0,Math.min(1,(event.clientX-rect.left-ox)/side)),y=Math.max(0,Math.min(1,(event.clientY-rect.top-oy)/side));let nearest=particles[0],distance=Infinity;for(const p of particles){const d=(p.x-x)*(p.x-x)+(p.y-y)*(p.y-y);if(d<distance){distance=d;nearest=p}}setSelected(nearest.phrase)};
-  const toggleMusic=()=>{if(musicOn){musicRef.current?.stop();musicRef.current=null;setMusicOn(false)}else{musicRef.current=startAmbientMusic();setMusicOn(!!musicRef.current)}};
-  const download=()=>{const canvas=canvasRef.current;if(!canvas)return;const link=document.createElement('a');link.download='7200-ways-to-love-bubu.png';link.href=canvas.toDataURL('image/png');link.click()};
-  return <section className="love-portrait">
-    <button className="portrait-back" onClick={back}><ArrowLeft size={15}/> Back to the island</button>
-    <div className="portrait-heading"><span>✦ A LOVE LETTER WRITTEN IN 72 LANGUAGES ✦</span><h2>7,200 ways to say <em>I love you.</em></h2><p>And every little word leads back to you, Bubu.</p></div>
-    <div className="portrait-frame">{photo?<canvas ref={canvasRef} onClick={inspectPhrase} style={{transform:'scale('+zoom+')'}} aria-label="Portrait built from 7200 multilingual love phrases. Tap the text to inspect a language."/>:<label className="portrait-upload"><Upload size={28}/><strong>Choose Bubu’s photograph</strong><small>Use a clear, front-facing portrait for the best result.</small><input type="file" accept="image/*" onChange={e=>upload(e.target.files?.[0])}/></label>}</div>
-    <div className="portrait-actions">
-      <label className="portrait-control"><Upload size={15}/> Change photo<input type="file" accept="image/*" onChange={e=>upload(e.target.files?.[0])}/></label>
-      <button className="portrait-control" onClick={()=>setZoom(v=>Math.max(1,v-.15))}><ZoomOut size={15}/> Zoom out</button>
-      <button className="portrait-control" onClick={()=>setZoom(v=>Math.min(1.9,v+.15))}><ZoomIn size={15}/> Zoom in</button>
-      <button className="portrait-control" onClick={toggleMusic}>{musicOn?'Ⅱ':<Music2 size={15}/>} {musicOn?'Pause music':'Play music'}</button>
-      <button className="portrait-control" onClick={download}><Download size={15}/> Save artwork</button>
-    </div>
-    <div className="portrait-zoom"><span>DETAIL</span><input type="range" min="1" max="1.9" step=".05" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><span>{Math.round(zoom*100)}%</span></div>
-    <div className="portrait-translation"><Heart size={15} fill="currentColor"/><span><b>{selected.language}</b> · {selected.text}</span></div>
-    <p className="portrait-footnote">7,200 individual text placements · 72 language variants · made to bring one photograph to life.</p>
-    <p className="portrait-final">“No language has enough words for what you mean to me.”</p>
-  </section>;
+export default function LovePortrait({defaultPhoto,back}:{defaultPhoto:string;back:()=>void}) {
+ const canvasRef=useRef<HTMLCanvasElement>(null),imageRef=useRef<HTMLImageElement|null>(null);
+ const particles=useMemo(makeParticles,[]);
+ const [ready,setReady]=useState(false),[selected,setSelected]=useState<Phrase>(phrases[0]);
+ useEffect(()=>{const img=new Image();img.onload=()=>{imageRef.current=img;setReady(true)};img.onerror=()=>setReady(false);img.src=defaultPhoto},[defaultPhoto]);
+ useEffect(()=>{
+  const canvas=canvasRef.current;if(!canvas||!ready||!imageRef.current)return;
+  const ctx=canvas.getContext('2d');if(!ctx)return;
+  const img=imageRef.current;const sample=document.createElement('canvas');sample.width=120;sample.height=214;
+  const sctx=sample.getContext('2d',{willReadFrequently:true});if(!sctx)return;
+  const sampleScale=Math.min(120/img.width,214/img.height),sw=img.width*sampleScale,sh=img.height*sampleScale;
+  sctx.fillStyle='#08070b';sctx.fillRect(0,0,120,214);sctx.drawImage(img,(120-sw)/2,(214-sh)/2,sw,sh);
+  const pixels=sctx.getImageData(0,0,120,214).data;let frame=0,raf=0;
+  const render=()=>{
+   const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.5),w=Math.max(1,rect.width),h=Math.max(1,rect.height);
+   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
+   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#08070b';ctx.fillRect(0,0,w,h);
+   const scale=Math.min(w*.96/img.width,h*.96/img.height),iw=img.width*scale,ih=img.height*scale,ix=(w-iw)/2,iy=(h-ih)/2;
+   const amount=Math.min(1,frame/95);
+   for(let i=0;i<particles.length;i++){
+    const p=particles[i],px=Math.min(119,Math.max(0,Math.floor(p.x*120))),py=Math.min(213,Math.max(0,Math.floor(p.y*214))),n=(py*120+px)*4;
+    const lum=(pixels[n]*.2126+pixels[n+1]*.7152+pixels[n+2]*.0722)/255;
+    const tx=ix+p.x*iw,ty=iy+p.y*ih,x=p.sx*(1-amount)*w+tx,y=p.sy*(1-amount)*h+ty;
+    ctx.globalAlpha=.32+lum*.68;ctx.fillStyle=lum>.72?'#fff1e9':lum>.4?'#f1a0b2':p.tone>.55?'#d84b69':'#a72e4d';
+    ctx.font='6.2px "DM Sans",sans-serif';ctx.fillText(p.phrase.text,x,y);
+   }
+   ctx.globalAlpha=1;frame++;if(frame<95)raf=requestAnimationFrame(render);
+  };
+  render();return()=>cancelAnimationFrame(raf);
+ },[ready,particles]);
+ const inspect=(event:React.MouseEvent<HTMLCanvasElement>)=>{
+  const rect=event.currentTarget.getBoundingClientRect(),scale=Math.min(rect.width*.96/imageRef.current!.width,rect.height*.96/imageRef.current!.height),iw=imageRef.current!.width*scale,ih=imageRef.current!.height*scale,ix=(rect.width-iw)/2,iy=(rect.height-ih)/2;
+  const x=Math.max(0,Math.min(1,(event.clientX-rect.left-ix)/iw)),y=Math.max(0,Math.min(1,(event.clientY-rect.top-iy)/ih));
+  let nearest=particles[0],distance=Infinity;for(const p of particles){const d=(p.x-x)**2+(p.y-y)**2;if(d<distance){distance=d;nearest=p}}setSelected(nearest.phrase);
+ };
+ return <section className="love-portrait">
+  <button className="portrait-back" onClick={back}><ArrowLeft size={15}/> Back</button>
+  <div className="portrait-heading"><span>✦ 7,200 LITTLE LOVE NOTES ✦</span><h2>Every word is <em>for you.</em></h2><p>One photograph, made of a thousand ways to say I love you.</p></div>
+  <div className="portrait-frame">{ready?<canvas ref={canvasRef} onClick={inspect} aria-label="Shreya's portrait formed from 7200 multilingual love phrases"/>:<div className="portrait-loading"><Heart fill="currentColor"/> Gathering every little I love you…</div>}</div>
+  <div className="portrait-translation"><Heart size={15} fill="currentColor"/><span><b>{selected.language}</b> · {selected.text}</span></div>
+  <p className="portrait-footnote">7,200 little phrases. 72 language variations. One person who means the world.</p>
+  <p className="portrait-final">“If I had every language, I’d still find a new way to love you.”</p>
+ </section>;
 }
