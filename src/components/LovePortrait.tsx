@@ -76,7 +76,8 @@ function drawPortrait(canvas:HTMLCanvasElement,img:HTMLImageElement,particles:Pa
  ctx.globalAlpha=1;
 }
 export default function LovePortrait({defaultPhoto,back}:{defaultPhoto:string;back:()=>void}){
- const canvasRef=useRef<HTMLCanvasElement>(null),imageRef=useRef<HTMLImageElement|null>(null);\n const [zoom,setZoom]=useState(1),pinchStart=useRef<{distance:number;zoom:number}|null>(null);
+ const canvasRef=useRef<HTMLCanvasElement>(null),imageRef=useRef<HTMLImageElement|null>(null);
+ const [zoom,setZoom]=useState(1),pinchStart=useRef<{distance:number;zoom:number}|null>(null);
  const particles=useMemo(makeParticles,[]);
  const [ready,setReady]=useState(false),[selected,setSelected]=useState<Phrase>(phrases[0]);
  useEffect(()=>{
@@ -97,11 +98,28 @@ export default function LovePortrait({defaultPhoto,back}:{defaultPhoto:string;ba
   const col=Math.min(COLS-1,Math.floor(x*COLS)),row=Math.min(ROWS-1,Math.floor(y*ROWS));
   setSelected(particles[row*COLS+col].phrase);
  };
+ const touchStart=(event:TouchEvent<HTMLDivElement>)=>{
+  if(event.touches.length===2){
+   const dx=event.touches[0].clientX-event.touches[1].clientX;
+   const dy=event.touches[0].clientY-event.touches[1].clientY;
+   pinchStart.current={distance:Math.hypot(dx,dy),zoom};
+  }
+ };
+ const touchMove=(event:TouchEvent<HTMLDivElement>)=>{
+  if(event.touches.length===2&&pinchStart.current){
+   event.preventDefault();
+   const dx=event.touches[0].clientX-event.touches[1].clientX;
+   const dy=event.touches[0].clientY-event.touches[1].clientY;
+   setZoom(Math.max(1,Math.min(4,pinchStart.current.zoom*Math.hypot(dx,dy)/pinchStart.current.distance)));
+  }
+ };
+ const touchEnd=(event:TouchEvent<HTMLDivElement>)=>{if(event.touches.length<2)pinchStart.current=null};
  return <section className="love-portrait">
   <button className="portrait-back" onClick={back}><ArrowLeft size={15}/> Back</button>
   <div className="portrait-heading"><span>✦ 7,200 LITTLE LOVE NOTES ✦</span><h2>Every word is <em>for you.</em></h2><p>One photograph, made of a thousand ways to say I love you.</p></div>
   <div className="portrait-frame" onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd}>{ready?<canvas className="portrait-canvas" ref={canvasRef} onClick={inspect} style={{transform:`scale(${zoom})`}} aria-label="Portrait formed from 7200 characters sampled from multilingual love phrases" onDoubleClick={()=>setZoom(1)}/> :<div className="portrait-loading"><Heart fill="currentColor"/> Gathering every little I love you…</div>}</div>
-  <div className="portrait-zoom-hint">Pinch with two fingers to zoom · Double-tap to reset · {Math.round(zoom*100)}%</div>\n  <div className="portrait-translation"><Heart size={15} fill="currentColor"/><span><b>{selected.language}</b> · {selected.text}</span></div>
+  <div className="portrait-zoom-hint">Pinch with two fingers to zoom · Double-tap to reset · {Math.round(zoom*100)}%</div>
+  <div className="portrait-translation"><Heart size={15} fill="currentColor"/><span><b>{selected.language}</b> · {selected.text}</span></div>
   <p className="portrait-footnote">7,200 letter marks drawn from 72 love phrases. One person who means the world.</p>
   <p className="portrait-final">“If I had every language, I’d still find a new way to love you.”</p>
  </section>;
