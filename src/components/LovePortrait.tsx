@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { ArrowLeft, Download, Heart, Music2, Pause, Upload, ZoomIn, ZoomOut } from 'lucide-react';
 import './LovePortrait.css';
 
@@ -95,7 +95,7 @@ export default function LovePortrait({defaultPhoto,back}:{defaultPhoto?:string;b
   },[ready,particles]);
   useEffect(()=>()=>{musicRef.current?.stop()},[]);
   const upload=(file?:File)=>{if(file)setPhoto(URL.createObjectURL(file))};
-  const inspectPhrase=(event:React.MouseEvent<HTMLCanvasElement>)=>{const rect=event.currentTarget.getBoundingClientRect(),side=Math.min(rect.width,rect.height)*.88,ox=(rect.width-side)/2,oy=(rect.height-side)/2;const x=Math.max(0,Math.min(1,(event.clientX-rect.left-ox)/side)),y=Math.max(0,Math.min(1,(event.clientY-rect.top-oy)/side));let nearest=particles[0],distance=Infinity;for(const p of particles){const d=(p.x-x)*(p.x-x)+(p.y-y)*(p.y-y);if(d<distance){distance=d;nearest=p}}setSelected(nearest.phrase)};
+  const inspectPhrase=(event:MouseEvent<HTMLCanvasElement>)=>{const rect=event.currentTarget.getBoundingClientRect(),side=Math.min(rect.width,rect.height)*.88,ox=(rect.width-side)/2,oy=(rect.height-side)/2;const x=Math.max(0,Math.min(1,(event.clientX-rect.left-ox)/side)),y=Math.max(0,Math.min(1,(event.clientY-rect.top-oy)/side));let nearest=particles[0],distance=Infinity;for(const p of particles){const d=(p.x-x)*(p.x-x)+(p.y-y)*(p.y-y);if(d<distance){distance=d;nearest=p}}setSelected(nearest.phrase)};
   const toggleMusic=()=>{if(musicOn){musicRef.current?.stop();musicRef.current=null;setMusicOn(false)}else{musicRef.current=startAmbientMusic();setMusicOn(!!musicRef.current)}};
   const download=()=>{const canvas=canvasRef.current;if(!canvas)return;const link=document.createElement('a');link.download='7200-ways-to-love-bubu.png';link.href=canvas.toDataURL('image/png');link.click()};
   return <section className="love-portrait">
