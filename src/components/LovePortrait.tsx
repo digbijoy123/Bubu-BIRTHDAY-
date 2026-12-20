@@ -46,7 +46,13 @@ type Particle = { x:number; y:number; sx:number; sy:number; phrase:Phrase; size:
 const COUNT = 7200;
 function seeded(index:number) { const v=Math.sin(index*127.1+311.7)*43758.5453; return v-Math.floor(v); }
 function makeParticles():Particle[] {
-  return Array.from({length:COUNT},(_,i)=>({x:seeded(i+1),y:seeded(i+COUNT+1),sx:(seeded(i+COUNT*2)-.5)*1.7,sy:(seeded(i+COUNT*3)-.5)*1.7,phrase:phrases[i%phrases.length],size:6.2+seeded(i+COUNT*4)*2.1,tone:seeded(i+COUNT*5)}));
+  // A regular portrait-shaped sampling grid: each of the 7,200 placements
+  // represents a small part of the actual photograph instead of a random point.
+  return Array.from({length:COUNT},(_,i)=>{
+    const col=i%60,row=Math.floor(i/60);
+    const jitterX=(seeded(i+COUNT*2)-.5)*.42,jitterY=(seeded(i+COUNT*3)-.5)*.42;
+    return {x:Math.max(0,Math.min(1,(col+.5+jitterX)/60)),y:Math.max(0,Math.min(1,(row+.5+jitterY)/120)),sx:(seeded(i+COUNT*4)-.5)*1.7,sy:(seeded(i+COUNT*5)-.5)*1.7,phrase:phrases[i%phrases.length],size:3,tone:seeded(i+COUNT*6)};
+  });
 }
 function startAmbientMusic():{stop:()=>void}|null {
   const AudioCtor=window.AudioContext||(window as typeof window&{webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
@@ -76,13 +82,21 @@ export default function LovePortrait({defaultPhoto,back}:{defaultPhoto:string;ba
    if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#08070b';ctx.fillRect(0,0,w,h);
    const scale=Math.min(w*.96/img.width,h*.96/img.height),iw=img.width*scale,ih=img.height*scale,ix=(w-iw)/2,iy=(h-ih)/2;
-   const amount=Math.min(1,frame/95);
+   const amount=Math.min(1,frame/95),cellW=iw/60,cellH=ih/120;
+   // A very faint photo underprint preserves fine facial detail; the text mosaic
+   // carries the portrait's actual light and shadow structure.
+   ctx.globalAlpha=.10;ctx.drawImage(img,ix,iy,iw,ih);ctx.globalAlpha=1;
    for(let i=0;i<particles.length;i++){
     const p=particles[i],px=Math.min(119,Math.max(0,Math.floor(p.x*120))),py=Math.min(213,Math.max(0,Math.floor(p.y*214))),n=(py*120+px)*4;
     const lum=(pixels[n]*.2126+pixels[n+1]*.7152+pixels[n+2]*.0722)/255;
     const tx=ix+p.x*iw,ty=iy+p.y*ih,x=p.sx*(1-amount)*w+tx,y=p.sy*(1-amount)*h+ty;
-    ctx.globalAlpha=.32+lum*.68;ctx.fillStyle=lum>.72?'#fff1e9':lum>.4?'#f1a0b2':p.tone>.55?'#d84b69':'#a72e4d';
-    ctx.font='6.2px "DM Sans",sans-serif';ctx.fillText(p.phrase.text,x,y);
+    const token=p.phrase.text.trim().split(/\\s+/).slice(0,2).join(' ');
+    const left=ix+Math.floor(i%60)*cellW,top=iy+Math.floor(i/60)*cellH;
+    ctx.save();ctx.beginPath();ctx.rect(left,top,cellW,cellH);ctx.clip();
+    ctx.globalAlpha=.92;
+    ctx.fillStyle=lum>.68?'#552235':lum>.38?'#c45d7a':'#ffe0e8';
+    ctx.font='3.1px "DM Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(token,x,y,cellW*1.5);ctx.restore();
    }
    ctx.globalAlpha=1;frame++;if(frame<95)raf=requestAnimationFrame(render);
   };
