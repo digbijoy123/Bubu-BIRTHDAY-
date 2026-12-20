@@ -61,18 +61,18 @@ function startAmbientMusic():{stop:()=>void}|null {
 export default function LovePortrait({defaultPhoto,back}:{defaultPhoto?:string;back:()=>void}) {
   const canvasRef=useRef<HTMLCanvasElement>(null),imageRef=useRef<HTMLImageElement|null>(null);
   const particles=useMemo(makeParticles,[]);
-  const [photo,setPhoto]=useState(defaultPhoto||''),[ready,setReady]=useState(false),[progress,setProgress]=useState(0);
+  const [photo,setPhoto]=useState(defaultPhoto||''),[ready,setReady]=useState(false);
   const [zoom,setZoom]=useState(1),[selected,setSelected]=useState<Phrase>(phrases[0]),[musicOn,setMusicOn]=useState(false);
   const musicRef=useRef<{stop:()=>void}|null>(null);
   useEffect(()=>{if(defaultPhoto&&!photo)setPhoto(defaultPhoto)},[defaultPhoto,photo]);
-  useEffect(()=>{if(!photo){imageRef.current=null;setReady(false);return}const img=new Image();img.onload=()=>{imageRef.current=img;setReady(true);setProgress(0)};img.onerror=()=>setReady(false);img.src=photo},[photo]);
+  useEffect(()=>{if(!photo){imageRef.current=null;setReady(false);return}const img=new Image();img.onload=()=>{imageRef.current=img;setReady(true)};img.onerror=()=>setReady(false);img.src=photo},[photo]);
   useEffect(()=>{
     const canvas=canvasRef.current;if(!canvas||!ready||!imageRef.current)return;
     const ctx=canvas.getContext('2d');if(!ctx)return;
     let frame=0,raf=0;const img=imageRef.current;
     const sample=document.createElement('canvas');sample.width=120;sample.height=120;
     const sctx=sample.getContext('2d',{willReadFrequently:true});if(!sctx)return;
-    sctx.fillStyle='#000';sctx.fillRect(0,0,120,120);sctx.drawImage(img,0,0,120,120);
+    sctx.fillStyle='#000';sctx.fillRect(0,0,120,120);const sampleScale=Math.min(120/img.width,120/img.height),sampleW=img.width*sampleScale,sampleH=img.height*sampleScale;sctx.drawImage(img,(120-sampleW)/2,(120-sampleH)/2,sampleW,sampleH);
     const pixels=sctx.getImageData(0,0,120,120).data;
     const render=()=>{
       const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
@@ -81,7 +81,7 @@ export default function LovePortrait({defaultPhoto,back}:{defaultPhoto?:string;b
       ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#08070b';ctx.fillRect(0,0,width,height);
       const side=Math.min(width,height)*.88,ox=(width-side)/2,oy=(height-side)/2;
       const scale=Math.min(side/img.width,side/img.height),iw=img.width*scale,ih=img.height*scale,ix=ox+(side-iw)/2,iy=oy+(side-ih)/2;
-      const amount=Math.min(1,progress);
+      const amount=Math.min(1,frame/60);
       particles.forEach(p=>{
         const px=Math.min(119,Math.max(0,Math.floor(p.x*120))),py=Math.min(119,Math.max(0,Math.floor(p.y*120))),n=(py*120+px)*4;
         const lum=(pixels[n]*.2126+pixels[n+1]*.7152+pixels[n+2]*.0722)/255;
@@ -89,18 +89,19 @@ export default function LovePortrait({defaultPhoto,back}:{defaultPhoto?:string;b
         ctx.globalAlpha=.28+lum*.72;ctx.fillStyle=lum>.72?'#fff1e9':lum>.4?'#f1a0b2':p.tone>.55?'#d84b69':'#a72e4d';
         ctx.font=String(p.size)+'px "DM Sans", sans-serif';ctx.fillText(p.phrase.text,x,y);
       });
-      ctx.globalAlpha=1;frame++;if(frame<100)setProgress(Math.min(1,frame/100));raf=requestAnimationFrame(render);
+      ctx.globalAlpha=1;frame++;if(frame<60)raf=requestAnimationFrame(render);
     };
     render();return()=>cancelAnimationFrame(raf);
-  },[ready,particles,progress]);
+  },[ready,particles]);
   useEffect(()=>()=>{musicRef.current?.stop()},[]);
   const upload=(file?:File)=>{if(file)setPhoto(URL.createObjectURL(file))};
+  const inspectPhrase=(event:React.MouseEvent<HTMLCanvasElement>)=>{const rect=event.currentTarget.getBoundingClientRect(),side=Math.min(rect.width,rect.height)*.88,ox=(rect.width-side)/2,oy=(rect.height-side)/2;const x=Math.max(0,Math.min(1,(event.clientX-rect.left-ox)/side)),y=Math.max(0,Math.min(1,(event.clientY-rect.top-oy)/side));let nearest=particles[0],distance=Infinity;for(const p of particles){const d=(p.x-x)*(p.x-x)+(p.y-y)*(p.y-y);if(d<distance){distance=d;nearest=p}}setSelected(nearest.phrase)};
   const toggleMusic=()=>{if(musicOn){musicRef.current?.stop();musicRef.current=null;setMusicOn(false)}else{musicRef.current=startAmbientMusic();setMusicOn(!!musicRef.current)}};
   const download=()=>{const canvas=canvasRef.current;if(!canvas)return;const link=document.createElement('a');link.download='7200-ways-to-love-bubu.png';link.href=canvas.toDataURL('image/png');link.click()};
   return <section className="love-portrait">
     <button className="portrait-back" onClick={back}><ArrowLeft size={15}/> Back to the island</button>
     <div className="portrait-heading"><span>✦ A LOVE LETTER WRITTEN IN 72 LANGUAGES ✦</span><h2>7,200 ways to say <em>I love you.</em></h2><p>And every little word leads back to you, Bubu.</p></div>
-    <div className="portrait-frame">{photo?<canvas ref={canvasRef} aria-label="Portrait built from 7200 multilingual love phrases"/>:<label className="portrait-upload"><Upload size={28}/><strong>Choose Bubu’s photograph</strong><small>Use a clear, front-facing portrait for the best result.</small><input type="file" accept="image/*" onChange={e=>upload(e.target.files?.[0])}/></label>}</div>
+    <div className="portrait-frame">{photo?<canvas ref={canvasRef} onClick={inspectPhrase} style={{transform:'scale('+zoom+')'}} aria-label="Portrait built from 7200 multilingual love phrases. Tap the text to inspect a language."/>:<label className="portrait-upload"><Upload size={28}/><strong>Choose Bubu’s photograph</strong><small>Use a clear, front-facing portrait for the best result.</small><input type="file" accept="image/*" onChange={e=>upload(e.target.files?.[0])}/></label>}</div>
     <div className="portrait-actions">
       <label className="portrait-control"><Upload size={15}/> Change photo<input type="file" accept="image/*" onChange={e=>upload(e.target.files?.[0])}/></label>
       <button className="portrait-control" onClick={()=>setZoom(v=>Math.max(1,v-.15))}><ZoomOut size={15}/> Zoom out</button>
