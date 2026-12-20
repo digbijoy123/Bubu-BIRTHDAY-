@@ -4,8 +4,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Camera, Gift, Flower2, LockKeyhole, Mail, X } from 'lucide-react';
 import { birthdayConfig, dailyNotes, getCountdown, indiaDateKey, isBirthdayMode } from './birthday';
 import Island3D from './components/Island3D';
+import LovePortrait from './components/LovePortrait';
 
-type Scene = 'invite' | 'heart' | 'world' | 'garden' | 'album' | 'arcade' | 'gifts' | 'letter';
+type Scene = 'invite' | 'heart' | 'world' | 'garden' | 'album' | 'arcade' | 'gifts' | 'letter' | 'portrait';
 
 const photoModules = import.meta.glob('./assets/photos/*', {
   eager: true,
@@ -826,7 +827,7 @@ export default function App() {
   useEffect(() => {
     const pop = () => {
       const h = window.location.hash.slice(1) as Scene;
-      const valid: Scene[] = ['invite', 'heart', 'world', 'garden', 'album', 'arcade', 'gifts', 'letter'];
+      const valid: Scene[] = ['invite', 'heart', 'world', 'garden', 'album', 'arcade', 'gifts', 'letter', 'portrait'];
       setS(valid.includes(h) ? h : 'invite');
     };
     window.addEventListener('popstate', pop);
@@ -876,7 +877,8 @@ export default function App() {
                 ['garden', '🌷', 'LOVE GARDEN', 'A few little things I adore'],
                 ['album', '📷', 'MEMORY ROOM', 'Our little moments, kept safe'],
                 ['arcade', '✧', 'LOVE ARCADE', 'A little play before the big day'],
-                ['gifts', '🎁', 'SECRET GIFT ROOM', 'A few things waiting for you']
+                ['gifts', '🎁', 'SECRET GIFT ROOM', 'A few things waiting for you'],
+                ['portrait', '♥', '7,200 LOVE WORDS', 'A portrait written in many languages']
               ].map((a) => (
                 <button key={a[0]} onClick={() => go(a[0] as Scene)}>
                   <b>{a[1]}</b>
@@ -893,6 +895,10 @@ export default function App() {
               </button>
             </div>
           </motion.section>
+        ) : s === 'portrait' ? (
+          <motion.div key="portrait" {...sceneMotion}>
+            <LovePortrait defaultPhoto={albumPhotos[0]} back={() => go('world')} />
+          </motion.div>
         ) : s === 'garden' ? (
           <motion.div key="garden" {...sceneMotion}>
             <Garden back={() => go('world')} />
