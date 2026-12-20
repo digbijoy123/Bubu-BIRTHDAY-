@@ -39,24 +39,27 @@ function drawPortrait(canvas: HTMLCanvasElement, image: HTMLImageElement) {
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '4px Arial, sans-serif';
+  // Slightly larger lettering and a punchier contrast curve make the face read clearly on phones.
+  ctx.font = '5px Arial, sans-serif';
 
   for (let i = 0; i < COUNT; i++) {
     const col = i % COLS;
     const row = Math.floor(i / COLS);
     const pixel = (row * COLS + col) * 4;
-    const luminance = (
+    const rawLuminance = (
       pixels[pixel] * 0.2126 +
       pixels[pixel + 1] * 0.7152 +
       pixels[pixel + 2] * 0.0722
     ) / 255;
 
-    if (luminance > 0.72) ctx.fillStyle = '#ffe8ee';
-    else if (luminance > 0.46) ctx.fillStyle = '#d87c97';
-    else if (luminance > 0.20) ctx.fillStyle = '#74344e';
-    else ctx.fillStyle = '#321523';
+    // Expand midtones so facial features and clothing folds survive the text conversion.
+    const luminance = Math.max(0, Math.min(1, (rawLuminance - 0.055) * 1.42));
+    if (luminance > 0.78) ctx.fillStyle = '#fff1f5';
+    else if (luminance > 0.55) ctx.fillStyle = '#ff9db8';
+    else if (luminance > 0.32) ctx.fillStyle = '#f04f83';
+    else ctx.fillStyle = '#a82954';
 
-    ctx.globalAlpha = 0.55 + luminance * 0.45;
+    ctx.globalAlpha = 0.88 + luminance * 0.12;
     ctx.fillText(
       LOVE_TEXT,
       (col + 0.5) * cellW,
