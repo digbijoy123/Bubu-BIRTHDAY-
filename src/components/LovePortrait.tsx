@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { ArrowLeft, Heart } from 'lucide-react';
 import './LovePortrait.css';
 
@@ -42,77 +42,67 @@ const phrases: Phrase[] = [
   {language:'Samoan',text:'Ou te alofa tele ia te oe, Bubu'},{language:'Fijian',text:'Au lomani iko vakalevu, Bubu'}
 ];
 
-type Particle = { x:number; y:number; sx:number; sy:number; phrase:Phrase; size:number; tone:number };
-const COUNT = 7200;
-function seeded(index:number) { const v=Math.sin(index*127.1+311.7)*43758.5453; return v-Math.floor(v); }
-function makeParticles():Particle[] {
-  // A regular portrait-shaped sampling grid: each of the 7,200 placements
-  // represents a small part of the actual photograph instead of a random point.
-  return Array.from({length:COUNT},(_,i)=>{
-    const col=i%60,row=Math.floor(i/60);
-    const jitterX=(seeded(i+COUNT*2)-.5)*.42,jitterY=(seeded(i+COUNT*3)-.5)*.42;
-    return {x:Math.max(0,Math.min(1,(col+.5+jitterX)/60)),y:Math.max(0,Math.min(1,(row+.5+jitterY)/120)),sx:(seeded(i+COUNT*4)-.5)*1.7,sy:(seeded(i+COUNT*5)-.5)*1.7,phrase:phrases[i%phrases.length],size:3,tone:seeded(i+COUNT*6)};
-  });
+type Particle = { x:number; y:number; phrase:Phrase };
+const COUNT=7200,COLS=60,ROWS=120;
+const seeded=(i:number)=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v)};
+function makeParticles():Particle[]{
+ return Array.from({length:COUNT},(_,i)=>{
+  const col=i%COLS,row=Math.floor(i/COLS);
+  return{x:(col+.5+(seeded(i+COUNT)-.5)*.24)/COLS,y:(row+.5+(seeded(i+COUNT*2)-.5)*.24)/ROWS,phrase:phrases[i%phrases.length]};
+ });
 }
-function startAmbientMusic():{stop:()=>void}|null {
-  const AudioCtor=window.AudioContext||(window as typeof window&{webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
-  if(!AudioCtor)return null;
-  const ctx=new AudioCtor(),master=ctx.createGain();master.gain.value=.035;master.connect(ctx.destination);
-  const notes=[261.63,329.63,392,493.88,392,329.63];let step=0;
-  const play=()=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=notes[step++%notes.length];gain.gain.setValueAtTime(0,ctx.currentTime);gain.gain.linearRampToValueAtTime(.7,ctx.currentTime+.35);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+2.4);osc.connect(gain);gain.connect(master);osc.start();osc.stop(ctx.currentTime+2.5)};
-  play();const timer=window.setInterval(play,1500);
-  return{stop:()=>{window.clearInterval(timer);master.gain.setTargetAtTime(0,ctx.currentTime,.12);window.setTimeout(()=>void ctx.close(),500)}};
+function drawPortrait(canvas:HTMLCanvasElement,img:HTMLImageElement,particles:Particle[]){
+ const width=720,height=1440;canvas.width=width;canvas.height=height;
+ const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return;
+ ctx.fillStyle='#09070b';ctx.fillRect(0,0,width,height);
+ const sample=document.createElement('canvas');sample.width=COLS;sample.height=ROWS;
+ const sctx=sample.getContext('2d',{willReadFrequently:true});if(!sctx)return;
+ const scale=Math.max(COLS/img.width,ROWS/img.height),sw=img.width*scale,sh=img.height*scale;
+ sctx.fillStyle='#09070b';sctx.fillRect(0,0,COLS,ROWS);
+ sctx.drawImage(img,(COLS-sw)/2,(ROWS-sh)/2,sw,sh);
+ const pixels=sctx.getImageData(0,0,COLS,ROWS).data;
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ for(let i=0;i<particles.length;i++){
+  const p=particles[i],col=i%COLS,row=Math.floor(i/COLS),k=(row*COLS+col)*4;
+  const lum=(pixels[k]*.2126+pixels[k+1]*.7152+pixels[k+2]*.0722)/255;
+  const chars=Array.from(p.phrase.text.replace(/\s/g,''));
+  const ch=chars[Math.floor(seeded(i+COUNT*3)*chars.length)]||'·';
+  const x=(col+.5)*width/COLS,y=(row+.5)*height/ROWS;
+  ctx.fillStyle=lum>.72?'#fff0f4':lum>.48?'#e58aa5':lum>.25?'#a84968':'#512034';
+  ctx.globalAlpha=.28+lum*.72;
+  ctx.font=Math.max(8,Math.round(8+lum*3))+'px "DM Sans",sans-serif';
+  ctx.fillText(ch,x,y);
+ }
+ ctx.globalAlpha=1;
 }
-
-export default function LovePortrait({defaultPhoto,back}:{defaultPhoto:string;back:()=>void}) {
+export default function LovePortrait({defaultPhoto,back}:{defaultPhoto:string;back:()=>void}){
  const canvasRef=useRef<HTMLCanvasElement>(null),imageRef=useRef<HTMLImageElement|null>(null);
  const particles=useMemo(makeParticles,[]);
  const [ready,setReady]=useState(false),[selected,setSelected]=useState<Phrase>(phrases[0]);
- useEffect(()=>{const img=new Image();img.onload=()=>{imageRef.current=img;setReady(true)};img.onerror=()=>setReady(false);img.src=defaultPhoto},[defaultPhoto]);
  useEffect(()=>{
-  const canvas=canvasRef.current;if(!canvas||!ready||!imageRef.current)return;
-  const ctx=canvas.getContext('2d');if(!ctx)return;
-  const img=imageRef.current;const sample=document.createElement('canvas');sample.width=120;sample.height=214;
-  const sctx=sample.getContext('2d',{willReadFrequently:true});if(!sctx)return;
-  const sampleScale=Math.min(120/img.width,214/img.height),sw=img.width*sampleScale,sh=img.height*sampleScale;
-  sctx.fillStyle='#08070b';sctx.fillRect(0,0,120,214);sctx.drawImage(img,(120-sw)/2,(214-sh)/2,sw,sh);
-  const pixels=sctx.getImageData(0,0,120,214).data;let frame=0,raf=0;
-  const render=()=>{
-   const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.5),w=Math.max(1,rect.width),h=Math.max(1,rect.height);
-   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
-   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#08070b';ctx.fillRect(0,0,w,h);
-   const scale=Math.min(w*.96/img.width,h*.96/img.height),iw=img.width*scale,ih=img.height*scale,ix=(w-iw)/2,iy=(h-ih)/2;
-   const amount=Math.min(1,frame/95),cellW=iw/60,cellH=ih/120;
-   // A very faint photo underprint preserves fine facial detail; the text mosaic
-   // carries the portrait's actual light and shadow structure.
-   ctx.globalAlpha=.10;ctx.drawImage(img,ix,iy,iw,ih);ctx.globalAlpha=1;
-   for(let i=0;i<particles.length;i++){
-    const p=particles[i],px=Math.min(119,Math.max(0,Math.floor(p.x*120))),py=Math.min(213,Math.max(0,Math.floor(p.y*214))),n=(py*120+px)*4;
-    const lum=(pixels[n]*.2126+pixels[n+1]*.7152+pixels[n+2]*.0722)/255;
-    const tx=ix+p.x*iw,ty=iy+p.y*ih,x=p.sx*(1-amount)*w+tx,y=p.sy*(1-amount)*h+ty;
-    const token=p.phrase.text.trim().split(/\\s+/).slice(0,2).join(' ');
-    const left=ix+Math.floor(i%60)*cellW,top=iy+Math.floor(i/60)*cellH;
-    ctx.save();ctx.beginPath();ctx.rect(left,top,cellW,cellH);ctx.clip();
-    ctx.globalAlpha=.92;
-    ctx.fillStyle=lum>.68?'#552235':lum>.38?'#c45d7a':'#ffe0e8';
-    ctx.font='3.1px "DM Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText(token,x,y,cellW*1.5);ctx.restore();
-   }
-   ctx.globalAlpha=1;frame++;if(frame<95)raf=requestAnimationFrame(render);
-  };
-  render();return()=>cancelAnimationFrame(raf);
+  let cancelled=false;const img=new Image();
+  img.onload=()=>{if(!cancelled){imageRef.current=img;setReady(true)}};
+  img.onerror=()=>{if(!cancelled)setReady(false)};
+  img.src=defaultPhoto;return()=>{cancelled=true};
+ },[defaultPhoto]);
+ useEffect(()=>{
+  const canvas=canvasRef.current,img=imageRef.current;
+  if(!canvas||!ready||!img)return;
+  drawPortrait(canvas,img,particles);
  },[ready,particles]);
- const inspect=(event:React.MouseEvent<HTMLCanvasElement>)=>{
-  const rect=event.currentTarget.getBoundingClientRect(),scale=Math.min(rect.width*.96/imageRef.current!.width,rect.height*.96/imageRef.current!.height),iw=imageRef.current!.width*scale,ih=imageRef.current!.height*scale,ix=(rect.width-iw)/2,iy=(rect.height-ih)/2;
-  const x=Math.max(0,Math.min(1,(event.clientX-rect.left-ix)/iw)),y=Math.max(0,Math.min(1,(event.clientY-rect.top-iy)/ih));
-  let nearest=particles[0],distance=Infinity;for(const p of particles){const d=(p.x-x)**2+(p.y-y)**2;if(d<distance){distance=d;nearest=p}}setSelected(nearest.phrase);
+ const inspect=(event:MouseEvent<HTMLCanvasElement>)=>{
+  const rect=event.currentTarget.getBoundingClientRect();
+  const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+  const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
+  const col=Math.min(COLS-1,Math.floor(x*COLS)),row=Math.min(ROWS-1,Math.floor(y*ROWS));
+  setSelected(particles[row*COLS+col].phrase);
  };
  return <section className="love-portrait">
   <button className="portrait-back" onClick={back}><ArrowLeft size={15}/> Back</button>
   <div className="portrait-heading"><span>✦ 7,200 LITTLE LOVE NOTES ✦</span><h2>Every word is <em>for you.</em></h2><p>One photograph, made of a thousand ways to say I love you.</p></div>
-  <div className="portrait-frame">{ready?<canvas ref={canvasRef} onClick={inspect} aria-label="Shreya's portrait formed from 7200 multilingual love phrases"/>:<div className="portrait-loading"><Heart fill="currentColor"/> Gathering every little I love you…</div>}</div>
+  <div className="portrait-frame">{ready?<canvas className="portrait-canvas" ref={canvasRef} onClick={inspect} aria-label="Portrait formed from 7200 multilingual love-note characters"/>:<div className="portrait-loading"><Heart fill="currentColor"/> Gathering every little I love you…</div>}</div>
   <div className="portrait-translation"><Heart size={15} fill="currentColor"/><span><b>{selected.language}</b> · {selected.text}</span></div>
-  <p className="portrait-footnote">7,200 little phrases. 72 language variations. One person who means the world.</p>
+  <p className="portrait-footnote">7,200 little love notes. 72 language variations. One person who means the world.</p>
   <p className="portrait-final">“If I had every language, I’d still find a new way to love you.”</p>
  </section>;
 }
